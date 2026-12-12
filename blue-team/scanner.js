@@ -59,37 +59,65 @@ function archiveScanner(archive, key) {
         authenticationTag.toString("hex")
     );
 
-    if (!isAuthenticated) {
-        throw new Error("Security alert: HMAC verification failed. Archive rejected.");
-    }
+    //if (!isAuthenticated) {
+    //    throw new Error("Security alert: HMAC verification failed. Archive rejected.");
+    //}
  
-    const validatedManifest = validateManifest(manifest);
-  
-    const isPayloadValid = validatePayload(payload, payloadSize);
+    //const validatedManifest = validateManifest(manifest);
+    let manifestValid = false;
+    let validatedManifest = null;
 
-    if (!isPayloadValid) {
-        throw new Error("Invalid archive: payload validation failed");
+    try{
+        validatedManifest = validateManifest(manifest);
+        manifestValid = true;
     }
+    catch(error){
+        console.error("Error Occured: ",error);
+    }
+
+    let isPayloadValid = false;
+    try{
+        isPayloadValid = validatePayload(payload, payloadSize);
+    }catch(error){
+        console.error("Error in payload",error);
+    }
+    
+    //if (!isPayloadValid) {
+    //    throw new Error("Invalid archive: payload validation failed");
+    //}
+
+    //if (validatedManifest.totalCompressedSize !== payloadSize) {
+    //    throw new Error("Invalid archive: manifest and header payload sizes do not match");
+    //}
+
    
-    if (validatedManifest.totalCompressedSize !== payloadSize) {
-        throw new Error("Invalid archive: manifest and header payload sizes do not match");
+    let blockIntegrity = null;
+    let blockCountValid = true;
+    if (manifestValid && validatedManifest) {
+         if(validatedManifest.blockCount !== validatedManifest.integrity.blocks.length) {
+            //throw new Error("Invalid archive: block count mismatch");
+            blockCountValid = false;
+            
+        }else{ 
+        blockIntegrity = integrityChecker(validatedManifest, payload);
+        }
     }
 
-    if (validatedManifest.blockCount !== validatedManifest.integrity.blocks.length) {
-        throw new Error("Invalid archive: block count mismatch");
-    }
-    const blockIntegrity = integrityChecker(manifest,payload);
-
+    const payloadSizeConsistent = manifestValid && validatedManifest.totalCompressedSize === payloadSize;
+    
     return {
         formatVersion,
-        authenticated: true,
-        manifestValid: true,
-        payloadValid: true,
-        blockIntegrity: blockIntegrity,
-        status: "AUTHENTICATED",
+        authenticated: isAuthenticated,
+        manifestValid: manifestValid,
+        payloadValid: isPayloadValid,
+        payloadSizeConsistent,
+        blockIntegrity: blockIntegrity ? blockIntegrity :"BlockIntegrity isnot available : Manifest is not validated.",
+        blockCountValid:blockCountValid,
+        status: isAuthenticated ? "AUTHENTICATED" : "AUTHENTICATION_FAILED",
         manifest: validatedManifest,
         payload
     };
+
 }
 
 export { archiveScanner };

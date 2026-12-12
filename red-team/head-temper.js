@@ -6,7 +6,7 @@ function headerTampering(data) {
     const output = Buffer.from(data);
     const headerLength = 22; 
     // Assuming the header is 22 bytes long
-    if(output.length !== headerLength) {
+    if(output.length < headerLength) {
         throw new Error('Input buffer is not the correct length to contain a valid header');
     }   
     const magicBytes = output.subarray(0, 8);

@@ -1,5 +1,5 @@
 function generateSecurityReport(investigationResults){
-    if(!investigationResults || typeof investigationResults !== "object" || !Array.isArray(investigationResults)){
+    if(!investigationResults || typeof investigationResults !== "object" || Array.isArray(investigationResults)){
         throw new Error("InvestigationResults should be valid object");
     }
 
@@ -25,7 +25,7 @@ function generateSecurityReport(investigationResults){
         failedChecks:investigationResults.failedChecks,
         modifiedBlocks:investigationResults.modifiedBlocks,
         structureValid:investigationResults.structureValid,
-        timestamp:new Date.toISOString()
+        timestamp: new Date().toISOString()
     }
     
 }
