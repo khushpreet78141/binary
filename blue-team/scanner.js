@@ -6,6 +6,7 @@ import {
     validateManifest,
     validatePayload
 } from "../security/validation.js";
+import { integrityChecker } from "./integrity-checker.js";
 
 function archiveScanner(archive, key) {
 
@@ -77,13 +78,14 @@ function archiveScanner(archive, key) {
     if (validatedManifest.blockCount !== validatedManifest.integrity.blocks.length) {
         throw new Error("Invalid archive: block count mismatch");
     }
+    const blockIntegrity = integrityChecker(manifest,payload);
 
     return {
         formatVersion,
         authenticated: true,
         manifestValid: true,
         payloadValid: true,
-        blockIntegrity: "NOT_CHECKED",
+        blockIntegrity: blockIntegrity,
         status: "AUTHENTICATED",
         manifest: validatedManifest,
         payload
