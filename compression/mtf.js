@@ -55,4 +55,4 @@ function rleDecode(toks, outLen) {
   return out;
 }
 
-module.exports = { mtfEncode, mtfDecode, rleEncode, rleDecode, ALPHABET };
+export { mtfEncode, mtfDecode, rleEncode, rleDecode, ALPHABET };

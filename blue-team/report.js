@@ -30,3 +30,4 @@ function generateSecurityReport(investigationResults){
     
 }
 
+export {generateSecurityReport}

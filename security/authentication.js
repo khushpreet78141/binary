@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+
 function generateAuthenticationTag(data, key) {
     if (!Buffer.isBuffer(data) || !Buffer.isBuffer(key) || key.length !== 32) {
         throw new Error('Invalid input types for generateAuthenticationTag');
@@ -17,6 +19,5 @@ function verifyAuthenticationTag(data, key, tag) {
     return crypto.timingSafeEqual(Buffer.from(expectedTag, 'hex'), Buffer.from(tag, 'hex'));
 }
 
-
-
+export {generateAuthenticationTag,verifyAuthenticationTag};
 

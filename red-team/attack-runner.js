@@ -3,7 +3,7 @@ import { bitFlip } from './bit-flip.js';
 import { blockReordering } from './block-reordering.js';
 import { truncation } from './truncation.js';
 
-
+let length = 12;
 function simulateBlockReordering(archive, compressedBlocks) {
 
     if (!Buffer.isBuffer(archive) || !Array.isArray(compressedBlocks)) {

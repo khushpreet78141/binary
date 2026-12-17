@@ -7,7 +7,9 @@ import { attackRunner } from "./red-team/attack-runner.js";
 import { archiveScanner } from "./blue-team/scanner.js";
 import { investigateArchive } from "./blue-team/investigator.js";
 import { generateSecurityReport } from "./blue-team/report.js";
+import { ALPHABET } from "./compression/mtf.js";
 import fs from 'fs';
+
 // --------------------------------------------------
 // 1. Constants
 // --------------------------------------------------
@@ -17,6 +19,48 @@ const TAG_LENGTH = 32;
 const MAGIC = Buffer.from("SECUREZP");
 
 const VERSION = 1;
+
+
+
+
+const MAGIC_LENGTH = 4;
+const BLOCK_HEADER_LENGTH = 16;
+
+function extractCompressedBlocks(data) {
+
+    if (!Buffer.isBuffer(data)) {
+        throw new Error("Expected BWZ Buffer");
+    }
+
+    if (!data.subarray(0, 4).equals(Buffer.from("BWZ1"))) {
+        throw new Error("Invalid BWZ file");
+    }
+
+    const blocks = [];
+    let offset = MAGIC_LENGTH;
+
+    while (offset < data.length) {
+
+        if (offset + BLOCK_HEADER_LENGTH > data.length) {
+            throw new Error("Incomplete block header");
+        }
+
+        const payloadLength = data.readUInt32LE(offset + 12);
+
+        const blockEnd =
+            offset + BLOCK_HEADER_LENGTH + ALPHABET + payloadLength;
+
+        if (blockEnd > data.length) {
+            throw new Error("Incomplete compressed block");
+        }
+
+        blocks.push(data.subarray(offset, blockEnd));
+
+        offset = blockEnd;
+    }
+
+    return blocks;
+}
 
 // --------------------------------------------------
 // 2. Archive construction
@@ -138,7 +182,11 @@ function runDemo(compressedBlocks, originalFileSize) {
                 `Scanner rejected ${attackName}:`,
                 error.message
             );
+            const report = generateSecurityReport(
+                investigationResults
+            );
 
+            displayReport(attackName, report);
             console.log(
                 "A structured failure report is not yet available for this attack."
             );
@@ -151,7 +199,11 @@ function runDemo(compressedBlocks, originalFileSize) {
 export { runDemo, createSecureArchive };
 
 
-const originalFile = fs.readFileSync("./compression/input.txt");
-const compressedBlocks = fs.readFileSync("./compression/compiled.bwz");
+const originalFile = fs.readFileSync("./compression/binary.txt");
+
+const compressedFile = fs.readFileSync("./compression/compiled.bwz");
+
+const compressedBlocks = extractCompressedBlocks(compressedFile);
+
 runDemo(compressedBlocks, originalFile.length);
 

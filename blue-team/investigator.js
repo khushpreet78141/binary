@@ -39,3 +39,5 @@ function investigateArchive(scanResults){
     }
 
 }
+
+export { investigateArchive }

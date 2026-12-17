@@ -1,3 +1,5 @@
+
+import crypto from 'crypto'
 function createSecurityManifest(compressedBlocks,originalFileSize) {
     if(!Array.isArray(compressedBlocks) || typeof originalFileSize !== 'number') {
         throw new Error('Invalid input types for createSecurityManifest');
@@ -29,3 +31,5 @@ function createSecurityManifest(compressedBlocks,originalFileSize) {
         },
     }
 }
+
+export {createSecurityManifest}

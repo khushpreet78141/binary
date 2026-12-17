@@ -2,11 +2,13 @@
 //   BWT -> MTF -> zero-run tokens -> Huffman
 const fs = require('fs');
 const { bwt, inverseBwt } = require('./bwt');
-const { mtfEncode, mtfDecode, rleEncode, rleDecode, ALPHABET } = require('./mtf');
+//const { mtfEncode, mtfDecode, rleEncode, rleDecode, ALPHABET } = require('./mtf');
+import  { mtfEncode, mtfDecode, rleEncode, rleDecode, ALPHABET } from './mtf.js'
 const huff = require('./huffman');
 
 const BLOCK = 128 * 1024;
 const MAGIC = Buffer.from('BWZ1');
+
 
 function compress(input) {
   const parts = [MAGIC];
