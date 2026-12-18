@@ -45,9 +45,9 @@ function integrityChecker(manifest, payload) {
         ) {
             throw new Error("Invalid block hash");
         }
-        if (block.blockIndex !== expectedIndex) {
-            throw new Error("Invalid block index");
-        }
+        //if (block.blockIndex !== expectedIndex) {
+        //    throw new Error("Invalid block index");
+        //}
         
         const valid = actualHash === block.blockHash;
         blockResults.push({

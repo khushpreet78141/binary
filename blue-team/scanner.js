@@ -8,52 +8,73 @@ import {
 } from "../security/validation.js";
 import { integrityChecker } from "./integrity-checker.js";
 
+
+
 function archiveScanner(archive, key) {
 
     if (!Buffer.isBuffer(archive) || !Buffer.isBuffer(key)) {
         throw new Error("Invalid input: archive and key must be Buffers");
     }
+
     validateKey(key);
-
+    const result = {
+        formatVersion: null,
+        authenticated: false,
+        manifestValid: false,
+        payloadValid: false,
+        payloadSizeConsistent: false,
+        blockCountValid: false,
+        blockIntegrity: null,
+        structureValid: false,
+        failedChecks: [],
+        manifest: null,
+        payload: null
+    }
     const header = archive.subarray(0, 22);
-
-    if (header.length !== 22) {
-        throw new Error("Invalid archive: incomplete header");
+    const HEADER_LENGTH = 22;
+    const TAG_LENGTH = 32;
+    if (archive.length < HEADER_LENGTH) {
+        //throw new Error("Invalid archive: incomplete header");
+        result.failedChecks.push("Invalid Archive : Incomplete header")
+        return result;
     }
 
-    const {
-        formatVersion,
-        manifestLength,
-        payloadLength
-    } = validateHeader(header);
-   
+    let headerData;
+
+    try {
+        headerData = validateHeader(archive.subarray(0, HEADER_LENGTH));
+
+        result.formatVersion = headerData.formatVersion;
+    } catch (error) {
+        result.failedChecks.push(error.message);
+        return result;
+    }
+
     if (payloadLength > BigInt(Number.MAX_SAFE_INTEGER)) {
         throw new Error("Invalid archive: payload length exceeds safe integer range");
     }
 
     const payloadSize = Number(payloadLength);
 
-    const HEADER_LENGTH = 22;
-    const TAG_LENGTH = 32;
 
     const expectedArchiveLength =
         HEADER_LENGTH + manifestLength + payloadSize + TAG_LENGTH;
 
     if (archive.length !== expectedArchiveLength) {
-        throw new Error("Invalid archive: size mismatch or truncation detected");
+        result.failedChecks.push("Archive length mismatch detected");
     }
 
     const payloadStart = HEADER_LENGTH + manifestLength;
     const tagStart = payloadStart + payloadSize;
     const tagEnd = tagStart + TAG_LENGTH;
-  
+
     const manifest = archive.subarray(HEADER_LENGTH, payloadStart);
     const payload = archive.subarray(payloadStart, tagStart);
     const authenticationTag = archive.subarray(tagStart, tagEnd);
- 
+
     const authenticatedData = archive.subarray(0, tagStart);
 
-    const isAuthenticated = verifyAuthenticationTag(
+    result.authenticated =  verifyAuthenticationTag(
         authenticatedData,
         key,
         authenticationTag.toString("hex")
@@ -62,61 +83,63 @@ function archiveScanner(archive, key) {
     //if (!isAuthenticated) {
     //    throw new Error("Security alert: HMAC verification failed. Archive rejected.");
     //}
- 
+
     //const validatedManifest = validateManifest(manifest);
-    let manifestValid = false;
-    let validatedManifest = null;
-
-    try{
-        validatedManifest = validateManifest(manifest);
-        manifestValid = true;
-    }
-    catch(error){
-        console.error("Error Occured: ",error);
-    }
-
-    let isPayloadValid = false;
-    try{
-        isPayloadValid = validatePayload(payload, payloadSize);
-    }catch(error){
-        console.error("Error in payload",error);
-    }
-    
-    //if (!isPayloadValid) {
-    //    throw new Error("Invalid archive: payload validation failed");
-    //}
-
-    //if (validatedManifest.totalCompressedSize !== payloadSize) {
-    //    throw new Error("Invalid archive: manifest and header payload sizes do not match");
-    //}
-
    
-    let blockIntegrity = null;
-    let blockCountValid = true;
-    if (manifestValid && validatedManifest) {
-         if(validatedManifest.blockCount !== validatedManifest.integrity.blocks.length) {
-            //throw new Error("Invalid archive: block count mismatch");
-            blockCountValid = false;
-            
-        }else{ 
-        blockIntegrity = integrityChecker(validatedManifest, payload);
-        }
+
+    try {
+        result.manifest = validateManifest(manifest);
+        result.manifestValid = true;
+    }
+    catch (error) {
+        result.failedChecks.push(`Manifestation Failed : ${error.message}`);
     }
 
-    const payloadSizeConsistent = manifestValid && validatedManifest.totalCompressedSize === payloadSize;
-    
-    return {
-        formatVersion,
-        authenticated: isAuthenticated,
-        manifestValid: manifestValid,
-        payloadValid: isPayloadValid,
-        payloadSizeConsistent,
-        blockIntegrity: blockIntegrity ? blockIntegrity :"BlockIntegrity isnot available : Manifest is not validated.",
-        blockCountValid:blockCountValid,
-        status: isAuthenticated ? "AUTHENTICATED" : "AUTHENTICATION_FAILED",
-        manifest: validatedManifest,
-        payload
-    };
+  
+    try {
+        result.payloadValid = validatePayload(payload, payloadSize);
+    } catch (error) {
+        result.failedChecks.push(`Payload is not valid ${error.message}`)
+    }
+
+    //let blockIntegrity = null;
+    //let blockCountValid = true;
+    if (result.manifestValid ) {
+       result.payloadSizeConsistent = result.manifest.totalCompressedSize === payloadSize;
+
+       result.blockCountValid = result.manifest.blockCount === result.manifest.integrity.blocks.length;
+       if(!result.payloadSizeConsistent){
+        result.failedChecks.push("Payload Size Inconsistent");
+       }
+       if(!result.blockCountValid){
+        result.failedChecks.push("Block count invalid");
+       }
+    }
+
+
+     if (
+        result.manifestValid &&
+        result.payloadValid &&
+        result.payloadSizeConsistent &&
+        result.blockCountValid
+    ) {
+        result.blockIntegrity = integrityChecker(
+            result.manifest,
+            payload
+        );
+    }
+
+    result.structureValid =
+        result.manifestValid &&
+        result.payloadValid &&
+        result.payloadSizeConsistent &&
+        result.blockCountValid;
+
+     result.status = result.structureValid
+        ? (result.authenticated ? "AUTHENTICATED" : "AUTHENTICATION_FAILED")
+        : "STRUCTURE_FAILURE";
+
+    return result;
 
 }
 

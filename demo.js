@@ -182,15 +182,21 @@ function runDemo(compressedBlocks, originalFileSize) {
                 `Scanner rejected ${attackName}:`,
                 error.message
             );
-            const report = generateSecurityReport(
-                investigationResults
-            );
+
+
+            const failureResults = {
+                investigationStatus: "STRUCTURE_FAILURE",
+                authenticated: false,
+                structureValid: false,
+                failedChecks: [error.message],
+                modifiedBlocks: []
+            };
+
+            const report = generateSecurityReport(failureResults);
 
             displayReport(attackName, report);
-            console.log(
-                "A structured failure report is not yet available for this attack."
-            );
         }
+        //}
     }
 
     console.log("\n========== DEMO COMPLETED ==========\n");

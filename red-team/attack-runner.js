@@ -53,8 +53,10 @@ function simulateBlockReordering(archive, compressedBlocks) {
 function attackRunner(archive, compressedBlocks) {
     // Simulate an attack run
     console.log("Starting attack run...");
+  const payloadStart = 22 + archive.readUInt32BE(10);
+const payloadIndex = payloadStart + 5;
 
-    const flipped = bitFlip(archive, 10, 3); // Example: Flip the 3rd bit of the 10th byte
+const flipped = bitFlip(archive, payloadIndex, 3);// Example: Flip the 3rd bit of the 10th byte
    
 
     const reorderedArchive = simulateBlockReordering(

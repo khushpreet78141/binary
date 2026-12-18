@@ -40,10 +40,11 @@ function validateManifest(manifest){
     }
     const jsonString = manifest.toString('utf8');
     const data = JSON.parse(jsonString);
-    if(data.format !== 'SecureZip' || data.version !== 1){
+
+    if(data.format !== "SecureZip" || data.version !== "1.0"){
         throw new Error('Invalid manifest: unsupported format or version');
     }
-
+    
     if(!Number.isSafeInteger(data.originalFileSize) || data.originalFileSize < 0){
         throw new Error('Invalid manifest: original file size must be a positive number');
     }
